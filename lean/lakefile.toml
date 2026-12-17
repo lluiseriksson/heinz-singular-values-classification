@@ -1,0 +1,10 @@
+name = 'zhan28'
+version = '0.1.0'
+defaultTargets = ['Zhan28', 'AuditAxioms']
+moreLeanArgs = ['-DwarningAsError=true']
+
+[[lean_lib]]
+name = 'Zhan28'
+
+[[lean_lib]]
+name = 'AuditAxioms'

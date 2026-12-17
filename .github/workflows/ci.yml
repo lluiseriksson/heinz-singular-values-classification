@@ -1,0 +1,63 @@
+name: Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install scientific verification dependencies
+        run: python -m pip install --upgrade pip && pip install numpy scipy mpmath pytest
+      - name: Layer 1 - Exact rational zero-float verification
+        run: python verify/verify_zero_float.py
+      - name: Layer 2 - 100-digit mpmath high-precision verification
+        run: python verify/hp_check.py
+      - name: Layer 3 - Adversarial pytest suite
+        run: pytest -W error -v tests/test_zhan28.py
+
+  verify-lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Layer 4 - Build Lean 4.36.0 library and audit axioms
+        working-directory: lean
+        run: |
+          lake build
+          lake env lean AuditAxioms.lean > axioms.txt
+          cat axioms.txt
+          python3 -c '
+          import pathlib, re
+          src = pathlib.Path("Zhan28.lean").read_text(encoding="utf-8")
+          src_nc = re.sub(r"/-.*?-/", "", src, flags=re.S)
+          src_nc = re.sub(r"--[^\n]*", "", src_nc)
+          for banned in ["sorry", "admit", "native_decide", "axiom "]:
+              assert banned not in src_nc, f"Forbidden token {banned} found in Zhan28.lean"
+          ax = pathlib.Path("axioms.txt").read_text(encoding="utf-8")
+          for banned in ["sorryAx", "Lean.ofReduceBool", "Lean.trustCompiler", "Classical.choice"]:
+              assert banned not in ax, f"Disallowed axiom {banned} found in AuditAxioms output"
+          print("LEAN_AXIOM_AUDIT_PASS")
+          '
+
+  verify-latex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended
+      - name: Layer 5 - Compile paper PDF and verify consistency
+        run: |
+          python3 verify/verify_zero_float.py
+          python3 verify/check_paper_consistency.py

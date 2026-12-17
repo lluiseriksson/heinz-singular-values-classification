@@ -1,0 +1,762 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow,graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\newcommand{\lcode}[1]{\texttt{\small #1}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Hn}{\mathbb{H}_n}
+\newcommand{\Hnp}{\mathbb{H}_n^+}
+\newcommand{\Hnpp}{\mathbb{H}_n^{++}}
+\newcommand{\Ht}{\mathbb{H}_2}
+\newcommand{\Htp}{\mathbb{H}_2^+}
+\newcommand{\Htpp}{\mathbb{H}_2^{++}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\re}{\operatorname{Re}}
+
+\title{Complete Spectral Classification of the Heinz Singular-Value Function:\\
+Sharp Phase Transitions, Two-by-Two Monotonicity,\\
+and Determinant Log-Convexity}
+
+\author{Lluis Eriksson}
+\date{December 17, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For $n \times n$ positive semidefinite matrices $A, B \in \Hnp$ and each index $1 \le j \le n$, let
+\[
+f_j(t) := s_j\!\left(A^t B^{1-t} + A^{1-t} B^t\right), \qquad t \in [0, 1],
+\]
+denote the $j$-th singular value of the unnormalized Heinz mean $M(t) = A^t B^{1-t} + A^{1-t} B^t$, whose properties were posed as an open problem by Xingzhi Zhan (ICCM 2007, Problem 28; following Zhan 2000 and 2002). While Bhatia and Davis (1993, 1995) established convexity for $j = 1$ and unitarily invariant norms, and Audenaert (2007) proved the universal upper bound $f_j(t) \le f_j(0) = f_j(1)$ while noting a single rank-2 $3 \times 3$ counterexample to the midpoint lower bound $f_2(1/2) \le f_2(t)$ on $0 < t < 0.13$, the complete shape, monotonicity, curvature, and extremal structure of $f_j(t)$ across all dimensions $n$, indices $j$, and parameters $t$ remained uncharacterized.
+
+We give a complete, unconditional classification in all dimensions $n \ge 1$.
+First (Theorem~\ref{thm:det}), for all $n \ge 1$ and $A, B \in \Hnpp$, the determinant $t \mapsto \det M(t) = \prod_{j=1}^n f_j(t)$ is log-convex on the entire real line $\R$ (strictly so whenever $A \ne B$), whereas every intermediate compound product $\prod_{i=1}^k f_i(t)$ with $n \ge 3$ and $2 \le k \le n - 1$ suffers total collapse: its infimum relative to $t = 1/2$ over $\Hnpp \times \Hnpp$ is $0$ at every $t \in (0, 1) \setminus \{1/2\}$.
+Second (Theorem~\ref{thm:2x2}), for $n = 2$ and all $A, B \in \Htp$, $f_2(t)$ is monotone nondecreasing on $[1/2, 1]$ (proved via a finite spectral-projection integral identity), yet fails both convexity and log-convexity on $[0, 1]$ and fails monotonicity outside $[0, 1]$.
+Third (Theorem~\ref{thm:smin}), the smallest singular value $f_n(t)$ exhibits a sharp universal phase transition at $t = 1/4$ and $t = 3/4$: for all $n \ge 1$, $A, B \in \Hnp$, and $t \in [0, 1/4] \cup [3/4, 1]$, we prove $f_n(t) \ge f_n(1/2)$ via a noncommutative sum-of-squares identity and Hadamard three-lines interpolation; conversely, for every $n \ge 3$ and every $t \in (1/4, 3/4) \setminus \{1/2\}$, $\inf_{A,B \in \Hnpp} f_n(t)/f_n(1/2) = 0$.
+Fourth (Theorem~\ref{thm:intermediate}), for every $n \ge 3$, every intermediate index $2 \le j \le n - 1$, and every $t \in (0, 1) \setminus \{1/2\}$, $\inf_{A,B \in \Hnpp} f_j(t)/f_j(1/2) = 0$.
+Fifth (Theorem~\ref{thm:curvature}), we derive an exact midpoint-curvature identity for $f_j''(1/2)$ that explains the structural transition between $n = 2$ (where sign rigidity forces $f_2''(1/2) \ge 0$) and $n \ge 3$ (where strict local maxima $f_j''(1/2) < 0$ occur for every $2 \le j \le n$). All finite rational witnesses and key algebraic skeletons are independently certified in exact rational arithmetic, 100-digit interval/arbitrary-precision checks, and Lean 4.36.0 (\texttt{Init}-only, standard axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$).
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+Let $\Hn$ be the space of $n \times n$ complex Hermitian matrices, $\Hnp \subset \Hn$ the cone of positive semidefinite matrices, and $\Hnpp \subset \Hnp$ the open cone of strictly positive definite matrices. For $X \in \C^{n \times n}$, let $s_1(X) \ge s_2(X) \ge \cdots \ge s_n(X) \ge 0$ denote its singular values in nonincreasing order, and write $\|X\|_\op := s_1(X)$ and $\|X\|_F := (\tr(X^* X))^{1/2}$.
+
+For $A, B \in \Hnp$ and $t \in [0, 1]$, the (unnormalized) matrix Heinz mean is
+\[
+M(t) = M_{A,B}(t) := A^t B^{1-t} + A^{1-t} B^t = 2 H_t(A, B),
+\]
+which satisfies $M(1 - t) = M(t)$, $M(0) = M(1) = A + B$, and $M(1/2) = 2 A^{1/2} B^{1/2}$. When $A, B \in \Hnpp$, the formula $M(z) = A^z B^{1-z} + A^{1-z} B^z$ extends to an entire matrix-valued function of $z \in \C$. For each index $1 \le j \le n$, define the $j$-th Heinz singular-value function
+\[
+f_j(t) = f_j(t; A, B) := s_j\!\left(A^t B^{1-t} + A^{1-t} B^t\right).
+\]
+
+\subsection{Historical Context and Prior Art}
+
+The scalar Heinz inequality $2\sqrt{ab} \le a^t b^{1-t} + a^{1-t} b^t \le a + b$ ($a, b \ge 0$, $t \in [0, 1]$) was lifted to unitarily invariant norms by Bhatia and Davis~\cite{BhatiaDavis1995} (following Heinz~\cite{Heinz1951} and Bhatia and Kittaneh~\cite{BhatiaKittaneh1990}): for every unitarily invariant norm $|||\cdot|||$, the function $t \mapsto |||M(t)|||$ is convex on $[0, 1]$, symmetric about $t = 1/2$, nondecreasing on $[1/2, 1]$, and satisfies
+\begin{equation}\label{eq:bhatia-davis}
+|||2 A^{1/2} B^{1/2}||| \le |||A^t B^{1-t} + A^{1-t} B^t||| \le |||A + B|||.
+\end{equation}
+In particular, taking the operator norm gives convexity, monotonicity on $[1/2, 1]$, and both endpoint bounds for $f_1(t) = s_1(M(t))$ in every dimension $n \ge 1$.
+
+For individual singular values $s_j$, Bhatia and Kittaneh~\cite{BhatiaKittaneh1990} proved the arithmetic-geometric mean inequality $s_j(2 A^{1/2} B^{1/2}) \le s_j(A + B)$ for all $1 \le j \le n$. Xingzhi Zhan~\cite{Zhan2000,Zhan2002} conjectured the upper bound $f_j(t) \le f_j(0) = s_j(A + B)$ for all $t \in [0, 1]$ and $1 \le j \le n$, and subsequently posed the broader investigation of $f_j(t)$ as Problem~28 in his ICCM 2007 survey~\cite{Zhan2008}. After Tao~\cite{Tao2006} proved the upper bound at $t = 1/4, 3/4$, Koenraad M.\ R.\ Audenaert~\cite{Audenaert2007} (\texttt{arXiv:math/0609130}, 2006; published in \emph{Linear Algebra Appl.} 422 (2007), 279-283) proved the full upper bound
+\begin{equation}\label{eq:audenaert-upper}
+s_j\!\left(A^t B^{1-t} + A^{1-t} B^t\right) \le s_j(A + B) \qquad \forall\, A, B \in \Hnp,\; t \in [0, 1],\; 1 \le j \le n.
+\end{equation}
+At the end of Section~1 of~\cite{Audenaert2007}, Audenaert also recorded an explicit remark demonstrating that the lower bound $s_j(2 A^{1/2} B^{1/2}) \le s_j(M(t))$ fails in general. Verbatim, Audenaert~\cite[Section~1, Remark]{Audenaert2007} exhibited the rank-2 positive semidefinite pair
+\begin{equation}\label{eq:audenaert-pair}
+A_{\mathrm{Aud}} = \begin{pmatrix} 2 & 4 & 2 \\ 4 & 8 & 4 \\ 2 & 4 & 4 \end{pmatrix}, \qquad
+B_{\mathrm{Aud}} = \begin{pmatrix} 5 & 0 & 4 \\ 0 & 0 & 0 \\ 4 & 0 & 4 \end{pmatrix},
+\end{equation}
+and observed that $\sigma_2(A_{\mathrm{Aud}}^{1/2} B_{\mathrm{Aud}}^{1/2}) > \sigma_2(H_\nu(A_{\mathrm{Aud}}, B_{\mathrm{Aud}}))$ for $0 < \nu < 0.13$ (equivalently $0.87 < t < 1$).
+
+Audenaert's rank-2 remark leaves open every structural question about the landscape of $f_j(t)$:
+\begin{enumerate}
+\item What is the exact behavior for $n = 2$ (where $j = 2$ is the only non-leading singular value): does $f_2(t)$ satisfy midpoint minimality, monotonicity on $[1/2, 1]$, convexity, or log-convexity?
+\item For $n \ge 3$, how small can the ratio $f_j(t)/f_j(1/2)$ become over strictly positive definite pairs $(A, B) \in \Hnpp \times \Hnpp$, and does the answer depend on the index $j$ (intermediate $2 \le j \le n - 1$ versus smallest $j = n$) or on the parameter $t \in (0, 1)$?
+\item Can $t = 1/2$ be a strict local maximum ($f_j''(1/2) < 0$), and what mechanism separates $n = 2$ from $n \ge 3$?
+\item Which multiplicative combinations $\prod_{i=1}^k f_i(t)$ ($1 \le k \le n$) preserve convexity, log-convexity, or midpoint minimality?
+\end{enumerate}
+
+\subsection{Summary of Main Theorems}
+
+We answer all four questions completely and unconditionally in every dimension $n \ge 1$.
+
+\begin{theorem}[Universal Determinant Log-Convexity vs.\ Intermediate Compound Collapse]\label{thm:det}
+Let $n \ge 1$.
+\begin{enumerate}
+\item[\textup{(a)}] For every $A, B \in \Hnpp$, the function $t \mapsto \det M_{A,B}(t) = \prod_{j=1}^n f_j(t; A, B)$ is log-convex on the entire real line $\R$ and satisfies the complex vertical-strip bound
+\[
+\left|\det M_{A,B}(t + iy)\right| \le \det M_{A,B}(t) \qquad \forall\, t, y \in \R.
+\]
+Moreover, $\log\det M_{A,B}(t)$ is strictly convex on $\R$ whenever $A \ne B$, attains its unique global minimum $2^n (\det A \det B)^{1/2}$ at $t = 1/2$, and is strictly increasing on $[1/2, \infty)$. By continuity, $\det M_{A,B}(t)$ is log-convex on $[0, 1]$ for all $A, B \in \Hnp$.
+\item[\textup{(b)}] By contrast, for every $n \ge 3$, every intermediate compound order $2 \le k \le n - 1$, and every $t \in (0, 1) \setminus \{1/2\}$,
+\[
+\inf_{A, B \in \Hnpp} \frac{\prod_{i=1}^k s_i\!\left(M_{A,B}(t)\right)}{\prod_{i=1}^k s_i\!\left(M_{A,B}(1/2)\right)} = 0.
+\]
+In particular, every intermediate compound product $\prod_{i=1}^k f_i(t)$ ($2 \le k \le n - 1$) fails midpoint minimality, monotonicity on $[1/2, 1]$, convexity, and log-convexity across all of $(0, 1) \setminus \{1/2\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Exact $2 \times 2$ Dichotomy]\label{thm:2x2}
+Let $n = 2$.
+\begin{enumerate}
+\item[\textup{(a)}] For all $A, B \in \Htp$, the function $f_2(t) = s_2(A^t B^{1-t} + A^{1-t} B^t)$ is monotone nondecreasing on $[1/2, 1]$ and monotone nonincreasing on $[0, 1/2]$. In particular,
+\[
+s_2\!\left(2 A^{1/2} B^{1/2}\right) \le s_2\!\left(A^t B^{1-t} + A^{1-t} B^t\right) \le s_2(A + B) \qquad \forall\, t \in [0, 1].
+\]
+\item[\textup{(b)}] Both convexity and log-convexity fail on $[0, 1]$ even for strictly positive definite $A, B \in \Htpp$: there exist explicit rational matrices $(A, B) \in \Htpp \times \Htpp$ (Witness~\textup{W1}) satisfying
+\[
+f_2(3/4) > \frac{f_2(1/2) + f_2(1)}{2} \ge \sqrt{f_2(1/2) f_2(1)}.
+\]
+\item[\textup{(c)}] The interval $[0, 1]$ is sharp for monotonicity: there exist explicit rational matrices $(A, B) \in \Htpp \times \Htpp$ (Witness~\textup{W2}) satisfying $f_2(3) < f_2(2)$ (and symmetrically $f_2(-2) < f_2(-1)$).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Sharp Phase Transition at $t = 1/4, 3/4$ for the Smallest Singular Value]\label{thm:smin}
+Let $n \ge 1$.
+\begin{enumerate}
+\item[\textup{(a)}] \textbf{Universal outer-regime lower bound:} For every $n \ge 1$, every $A, B \in \Hnp$, and every $t \in [0, 1/4] \cup [3/4, 1]$,
+\[
+s_n\!\left(A^t B^{1-t} + A^{1-t} B^t\right) \ge s_n\!\left(2 A^{1/2} B^{1/2}\right).
+\]
+\item[\textup{(b)}] \textbf{Total inner-regime collapse:} Conversely, for every $n \ge 3$ and every $t \in (1/4, 3/4) \setminus \{1/2\}$,
+\[
+\inf_{A, B \in \Hnpp} \frac{s_n\!\left(A^t B^{1-t} + A^{1-t} B^t\right)}{s_n\!\left(2 A^{1/2} B^{1/2}\right)} = 0.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Complete Collapse for All Intermediate Singular Values]\label{thm:intermediate}
+For every $n \ge 3$, every intermediate index $2 \le j \le n - 1$, and every $t \in (0, 1) \setminus \{1/2\}$,
+\[
+\inf_{A, B \in \Hnpp} \frac{s_j\!\left(A^t B^{1-t} + A^{1-t} B^t\right)}{s_j\!\left(2 A^{1/2} B^{1/2}\right)} = 0.
+\]
+\end{theorem}
+
+\begin{theorem}[Midpoint-Curvature Identity and $n = 2$ vs.\ $n \ge 3$ Sign Rigidity]\label{thm:curvature}
+Let $A, B \in \Hnpp$, put $X := \log A$, $Y := \log B$, $M_0 := A^{1/2} B^{1/2}$, and suppose $\sigma_j := f_j(1/2) = s_j(2 M_0) > 0$ is a simple singular value of $2 M_0$ with unit left and right singular vectors $(u_j, v_j)$ satisfying $M_0 v_j = (\sigma_j / 2) u_j$ and $M_0^* u_j = (\sigma_j / 2) v_j$. Then $f_j$ is real-analytic in a neighborhood of $t = 1/2$, $f_j'(1/2) = 0$, and
+\begin{equation}\label{eq:curv-master}
+f_j''(1/2) = \sigma_j\!\left(\|X u_j\|_2^2 + \|Y v_j\|_2^2\right) - 4 \re\langle X u_j, \, M_0 Y v_j \rangle.
+\end{equation}
+Consequently:
+\begin{enumerate}
+\item[\textup{(a)}] For all $n \ge 1$ and $j = 1$, $f_1''(1/2) \ge 0$.
+\item[\textup{(b)}] For $n = 2$ and $j = 2$, $f_2''(1/2) \ge 0$ always holds due to two-dimensional sign rigidity.
+\item[\textup{(c)}] For every $n \ge 3$ and every $2 \le j \le n$, there exist $A, B \in \Hnpp$ with a simple midpoint singular value $\sigma_j > 0$ satisfying $f_j''(1/2) < 0$, so that $f_j(t)$ attains a strict local maximum at $t = 1/2$.
+\end{enumerate}
+\end{theorem}
+
+Table~\ref{tab:phase-diagram} summarizes the complete classification across every $(n, j)$.
+
+\begin{table}[ht]
+\centering
+\caption{Complete spectral phase diagram of $f_j(t) = s_j(A^t B^{1-t} + A^{1-t} B^t)$ on $[0, 1]$ and its compound products $\Pi_k(t) := \prod_{i=1}^k f_i(t)$. Here $I_{\mathrm{out}} := [0, 1/4] \cup [3/4, 1]$ and $I_{\mathrm{in}} := (1/4, 3/4) \setminus \{1/2\}$.}
+\label{tab:phase-diagram}
+\resizebox{\textwidth}{!}{%
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Quantity & Upper bound & Midpoint lower bound & Monotone on & Convex / & Local max \\
+ & $f \le f(1)$ & $f(t) \ge f(1/2)$ & $[1/2, 1]$ & log-convex & $f''(1/2) < 0$ \\
+\midrule
+$f_1(t)$ (all $n \ge 1$) & Yes \cite{BhatiaDavis1995} & Yes (all $t$) \cite{BhatiaDavis1995} & Yes \cite{BhatiaDavis1995} & Yes / Yes & Never \\
+$f_2(t)$ ($n = 2$) & Yes \cite{Audenaert2007} & Yes (all $t$, Thm.~\ref{thm:2x2}) & Yes (Thm.~\ref{thm:2x2}) & No / No (W1) & Never (Thm.~\ref{thm:curvature}) \\
+$f_j(t)$ ($n \ge 3, 2 \le j \le n-1$) & Yes \cite{Audenaert2007} & No; $\inf = 0$ $\forall t \in (0,1)\setminus\{\tfrac12\}$ & No & No / No & Yes (W5a) \\
+$f_n(t)$ ($n \ge 3$) & Yes \cite{Audenaert2007} & Yes on $I_{\mathrm{out}}$; $\inf = 0$ on $I_{\mathrm{in}}$ & No & No / No & Yes (W5b) \\
+$\Pi_n(t) = \det M(t)$ (all $n \ge 1$) & Yes (Thm.~\ref{thm:det}) & Yes (all $t \in \R$, Thm.~\ref{thm:det}) & Yes (on $[\tfrac12,\infty)$) & Yes / Yes & Never \\
+$\Pi_k(t)$ ($n \ge 3, 2 \le k \le n-1$) & Yes \cite{Audenaert2007} & No; $\inf = 0$ $\forall t \in (0,1)\setminus\{\tfrac12\}$ & No & No / No & Yes (W3) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Preliminaries: The Hadamard Representation}
+
+Whenever $A, B \in \Hnp$ have spectral decompositions $A = U \diag(a_1, \dots, a_n) U^*$ and $B = V \diag(b_1, \dots, b_n) V^*$ with $U, V \in U(n)$ and $a_i, b_j \ge 0$, setting $Q := U^* V \in U(n)$ yields
+\begin{equation}\label{eq:hadamard}
+U^* M_{A,B}(t) V = Q \circ K(t), \qquad K(t)_{ij} := a_i^t b_j^{1-t} + a_i^{1-t} b_j^t,
+\end{equation}
+where $\circ$ denotes the Hadamard (entrywise) product. By unitary invariance of singular values, $s_j(M_{A,B}(t)) = s_j(Q \circ K(t))$ for all $1 \le j \le n$ and $t \in [0, 1]$ (and for all $t \in \R$ when $A, B \in \Hnpp$). At $t = 1/2$, $K(1/2)_{ij} = 2\sqrt{a_i b_j}$ has rank $1$, so
+\[
+Q \circ K(1/2) = 2 \diag(\sqrt{a}) \, Q \, \diag(\sqrt{b}).
+\]
+Moreover, for any $A, B \in \Hnpp$ and any $z \in \C$, $M_{A,B}(z)$ admits the exact factorization
+\begin{equation}\label{eq:factorization}
+M_{A,B}(z) = A^{1-z}\!\left(A^{2z-1} + B^{2z-1}\right) B^{1-z},
+\end{equation}
+because $A^{1-z} A^{2z-1} = A^z$ and $B^{2z-1} B^{1-z} = B^z$ hold identically on $\C$ by the functional calculus of positive definite matrices.
+
+\section{Proof of Theorem~\ref{thm:det}: Determinant Log-Convexity and Compound Collapse}
+
+\begin{proof}[Proof of Theorem~\ref{thm:det}]
+\textbf{Part (a).} Fix $A, B \in \Hnpp$ and define $F(z) := \det M_{A,B}(z)$ for $z \in \C$. Since $z \mapsto A^z = \exp(z \log A)$ and $z \mapsto B^z = \exp(z \log B)$ are entire matrix-valued functions, $F$ is an entire holomorphic function on $\C$. For any closed vertical strip $S_{[a,b]} := \{z = t + iy : a \le t \le b,\, y \in \R\}$, $\|A^z\|_\op = \|A^t\|_\op \le \max(\|A^a\|_\op, \|A^b\|_\op)$ because $A^{iy}$ is unitary, and similarly for $B^z$; hence $F$ is bounded on $S_{[a,b]}$.
+
+For $z = t + iy \in \C$, put $u := 2t - 1 \in \R$ and $v := 2y \in \R$, so $2z - 1 = u + iv$. Using~\eqref{eq:factorization} and $|\det(A^{1-z})| = (\det A)^{1-t}$, $|\det(B^{1-z})| = (\det B)^{1-t}$, we obtain
+\[
+|F(t + iy)| = (\det A)^{1-t} (\det B)^{1-t} \left|\det\!\left(A^{u+iv} + B^{u+iv}\right)\right|.
+\]
+Define $W := B^{-u/2} A^{u/2}$. Since $B^{u/2}$ commutes with the unitary matrix $B^{iv}$ and $A^{u/2}$ commutes with the unitary matrix $A^{iv}$, we have the exact identity
+\[
+A^{u+iv} + B^{u+iv} = B^{u/2} B^{iv} \Bigl(I + \bigl(B^{-iv} W\bigr)\bigl(A^{iv} W^*\bigr)\Bigr) B^{u/2}.
+\]
+Set $X := (B^{-iv} W)(A^{iv} W^*)$, and let $\mu_1, \dots, \mu_n \in \C$ be the eigenvalues of $X$ ordered so that $|\mu_1| \ge \cdots \ge |\mu_n|$. By Weyl's multiplicative inequality~\cite{Weyl1949} and Horn's singular-value product inequality~\cite{Horn1954}, combined with the unitary invariance of singular values $s_j(B^{-iv} W) = s_j(W) = s_j(A^{iv} W^*)$, we obtain for every $1 \le k \le n$:
+\[
+\prod_{j=1}^k |\mu_j| \le \prod_{j=1}^k s_j(X) \le \prod_{j=1}^k s_j(B^{-iv} W) s_j(A^{iv} W^*) = \prod_{j=1}^k s_j(W)^2 = \prod_{j=1}^k \lambda_j(W W^*),
+\]
+with equality at $k = n$ because $|\det X| = |\det W|^2 = \det(W W^*) > 0$. Writing $x_j := \log|\mu_j|$ and $y_j := \log \lambda_j(W W^*)$ gives the majorization $x \prec y$. Since $\phi(r) := \log(1 + e^r)$ is strictly convex and strictly increasing on $\R$, Schur-convexity of $\sum_{j=1}^n \phi(r_j)$ together with the triangle inequality yields
+\begin{align*}
+\log|\det(I + X)|
+&= \sum_{j=1}^n \log|1 + \mu_j|
+\le \sum_{j=1}^n \log(1 + |\mu_j|) \\
+&\le \sum_{j=1}^n \log\!\left(1 + \lambda_j(W W^*)\right)
+= \log\det(I + W W^*).
+\end{align*}
+Exponentiating and multiplying by $(\det A)^{1-t} (\det B)^{1-t} (\det B)^u$ gives
+\[
+|F(t + iy)| \le (\det A)^{1-t} (\det B)^{1-t} \det(A^u + B^u) = F(t) \qquad \forall\, t, y \in \R,
+\]
+since $B^{u/2}(I + W W^*)B^{u/2} = B^u + A^u \succ 0$ implies $F(t) > 0$.
+
+Now fix any $t_1 < t_2$ in $\R$. On the strip $S_{[t_1, t_2]}$, $F$ is holomorphic and bounded, with $|F(t_k + iy)| \le F(t_k)$ for $k = 1, 2$ and all $y \in \R$. By Hadamard's three-lines theorem, for every $\theta \in [0, 1]$,
+\[
+F\!\left((1 - \theta) t_1 + \theta t_2\right) \le F(t_1)^{1-\theta} F(t_2)^\theta.
+\]
+Taking logarithms shows that $g(t) := \log F(t)$ is convex on $\R$. Furthermore, since $W W^* = B^{-u/2} A^u B^{-u/2}$ satisfies $\det(W W^*) = (\det A)^u (\det B)^{-u}$, factoring $(\det(W W^*))^{1/2}$ from $\det(I + W W^*)$ gives the exact hyperbolic identity
+\begin{equation}\label{eq:det-cosh}
+F(t) = 2^n (\det A \det B)^{1/2} \prod_{j=1}^n \cosh\!\left(\frac{1}{2} \log \lambda_j\!\left(B^{-u/2} A^u B^{-u/2}\right)\right).
+\end{equation}
+Thus $F(t) \ge 2^n (\det A \det B)^{1/2} = F(1/2)$, with equality at any $t \ne 1/2$ if and only if $\lambda_j(B^{-u/2} A^u B^{-u/2}) = 1$ for all $j$, i.e., $A^u = B^u$, i.e., $A = B$. Because $g$ is convex and real-analytic on $\R$, $g''(t) \ge 0$ everywhere; if $g$ failed to be strictly convex on some nondegenerate interval, then $g''$ would vanish on that interval and hence identically on $\R$ by analyticity, forcing $g$ to be affine. Symmetry $g(1 - t) = g(t)$ would then force $g$ to be constant, contradicting $F(1) > F(1/2)$ whenever $A \ne B$. Therefore $g$ is strictly convex on $\R$ and strictly increasing on $[1/2, \infty)$ whenever $A \ne B$. Finally, for general $A, B \in \Hnp$, applying the result to $A_\varepsilon = A + \varepsilon I$ and $B_\varepsilon = B + \varepsilon I$ and letting $\varepsilon \downarrow 0$ gives $F_{A,B}((1-\theta)t_1 + \theta t_2) \le F_{A,B}(t_1)^{1-\theta} F_{A,B}(t_2)^\theta$ for all $t_1, t_2 \in [0, 1]$.
+
+\textbf{Part (b).} Fix $n \ge 3$, $2 \le k \le n - 1$, and $t \in (0, 1) \setminus \{1/2\}$. In Section~\ref{sec:intermediate} we construct for every $\varepsilon > 0$ a $3 \times 3$ strictly positive definite pair $(A^{(3)}_\varepsilon, B^{(3)}_\varepsilon) \in \mathbb{H}_3^{++} \times \mathbb{H}_3^{++}$ such that as $\varepsilon \downarrow 0$,
+\[
+s_1(M^{(3)}_\varepsilon(t)) \to c_1(t) \in (0, \infty), \quad s_2(M^{(3)}_\varepsilon(t)) \to 0, \quad s_1(M^{(3)}_\varepsilon(1/2)) s_2(M^{(3)}_\varepsilon(1/2)) \to c_{12} > 0.
+\]
+Choose $C > \sup_{\varepsilon \in (0, 1]} s_1(M^{(3)}_\varepsilon(t)) + s_1(M^{(3)}_\varepsilon(1/2))$ and $\delta \in (0, \min(\varepsilon, 1))$ small enough that $2 \delta < \min(s_3(M^{(3)}_\varepsilon(1/2)), s_3(M^{(3)}_\varepsilon(t)))$, and form the block-diagonal $n \times n$ matrices
+\[
+A_\varepsilon := C I_{k-2} \oplus A^{(3)}_\varepsilon \oplus \delta I_{n-k-1}, \qquad B_\varepsilon := C I_{k-2} \oplus B^{(3)}_\varepsilon \oplus \delta I_{n-k-1}.
+\]
+Then the top $k$ singular values of $M_{A_\varepsilon, B_\varepsilon}(\tau)$ for $\tau \in \{1/2, t\}$ consist of $(k - 2)$ copies of $2C$ together with $s_1(M^{(3)}_\varepsilon(\tau))$ and $s_2(M^{(3)}_\varepsilon(\tau))$. Hence
+\[
+\frac{\prod_{i=1}^k s_i(M_{A_\varepsilon, B_\varepsilon}(t))}{\prod_{i=1}^k s_i(M_{A_\varepsilon, B_\varepsilon}(1/2))}
+= \frac{s_1(M^{(3)}_\varepsilon(t)) \, s_2(M^{(3)}_\varepsilon(t))}{s_1(M^{(3)}_\varepsilon(1/2)) \, s_2(M^{(3)}_\varepsilon(1/2))} \xrightarrow{\varepsilon \downarrow 0} \frac{c_1(t) \cdot 0}{c_{12}} = 0.
+\]
+This proves Part~(b).
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:2x2}: Exact \texorpdfstring{$2 \times 2$}{2x2} Dichotomy}
+
+\begin{proof}[Proof of Theorem~\ref{thm:2x2}]
+\textbf{Part (a).} By continuity of singular values applied to $A + \varepsilon I, B + \varepsilon I$ as $\varepsilon \downarrow 0$, it suffices to prove that $f_2(t)$ is nondecreasing on $[1/2, 1]$ for all $A, B \in \Htpp$.
+
+Let $A = U \diag(a_1, a_2) U^*$ and $B = V \diag(b_1, b_2) V^*$ with $a_1 \ge a_2 > 0$, $b_1 \ge b_2 > 0$, and $U, V \in U(2)$. Every $2 \times 2$ unitary matrix $Q = U^* V \in U(2)$ admits a factorization $Q = D_1 R(\theta) D_2$ where $D_1, D_2$ are diagonal unitary matrices and
+\[
+R(\theta) = \begin{pmatrix} c & -s \\ s & c \end{pmatrix}, \qquad c = \cos\theta \ge 0,\quad s = \sin\theta \ge 0,\quad \theta \in [0, \pi/2].
+\]
+Since $D_1, D_2$ commute with $\diag(a_1, a_2)$ and $\diag(b_1, b_2)$, absorbing them into $U$ and $V$ reduces the singular-value problem identically to the real Hadamard matrix
+\[
+W(t) := R(\theta) \circ K(t) = \begin{pmatrix} c k_{11}(t) & -s k_{12}(t) \\ s k_{21}(t) & c k_{22}(t) \end{pmatrix}, \qquad k_{ij}(t) := a_i^t b_j^{1-t} + a_i^{1-t} b_j^t > 0.
+\]
+If $c = 0$ or $s = 0$, then $A$ and $B$ commute and $f_2(t)$ is the minimum of two scalar Heinz means, each nondecreasing on $[1/2, 1]$. Assume henceforth that $c > 0$ and $s > 0$.
+
+On $(1/2, 1)$, the function $W(t)$ is real-analytic, and its singular values coincide if and only if
+\[
+\|W(t)\|_F^2 - 2 \det W(t) = c^2 (k_{11}(t) - k_{22}(t))^2 + s^2 (k_{12}(t) - k_{21}(t))^2 = 0.
+\]
+If this real-analytic function vanishes identically on $(1/2, 1)$, then $k_{11}(t) \equiv k_{22}(t)$ and $k_{12}(t) \equiv k_{21}(t)$, which forces $a_1 = a_2$ and $b_1 = b_2$, making $W(t)$ a scalar multiple of $R(\theta)$ whose singular value is $a_1^t b_1^{1-t} + a_1^{1-t} b_1^t$, clearly nondecreasing on $[1/2, 1]$. Otherwise, the singular values of $W(t)$ are distinct ($\sigma_1(t) > \sigma_2(t) > 0$) outside a finite subset $E \subset [1/2, 1]$. Since $f_2$ is continuous on $[1/2, 1]$ and real-analytic on $(1/2, 1) \setminus E$, it suffices to prove that $f_2'(t) \ge 0$ at every $t \in (1/2, 1) \setminus E$.
+
+Fix $t \in (1/2, 1) \setminus E$ and write $W = W(t)$, $k_{ij} = k_{ij}(t)$, $\sigma_2 = s_2(W) > 0$, and let $u_2 = (u_{2,1}, u_{2,2})^T \in \R^2$, $v_2 = (v_{2,1}, v_{2,2})^T \in \R^2$ be real unit singular vectors satisfying $W v_2 = \sigma_2 u_2$ and $W^T u_2 = \sigma_2 v_2$.
+
+\emph{Step 1: Exact four-sign law for $(u_2, v_2)$.}
+Since $a_1 \ge a_2 > 0$, $b_1 \ge b_2 > 0$, and both exponents $t$ and $1 - t$ are strictly positive, the function $x \mapsto x^t y^{1-t} + x^{1-t} y^t$ is nondecreasing in each variable on $(0, \infty)$. Therefore $k_{11} \ge k_{21}$, $k_{12} \ge k_{22}$, $k_{11} \ge k_{12}$, and $k_{21} \ge k_{22}$. Consequently:
+\[
+(W^T W)_{12} = -c s (k_{11} k_{12} - k_{21} k_{22}) \le 0, \qquad
+(W W^T)_{12} = c s (k_{11} k_{21} - k_{12} k_{22}) \ge 0.
+\]
+For any $2 \times 2$ real symmetric matrix $\bigl(\begin{smallmatrix} \alpha & \beta \\ \beta & \gamma \end{smallmatrix}\bigr)$ with $\beta \le 0$, the eigenvector for its smaller eigenvalue can be chosen in the closed first quadrant; hence replacing $(u_2, v_2)$ by $(-u_2, -v_2)$ if necessary, we have $v_{2,1} \ge 0$ and $v_{2,2} \ge 0$. From $\sigma_2 u_{2,2} = s k_{21} v_{2,1} + c k_{22} v_{2,2} \ge 0$, we get $u_{2,2} \ge 0$. Since $(W W^T)_{12} \ge 0$, the minimizing eigenvector $u_2$ of $W W^T$ satisfies $u_{2,1} u_{2,2} \le 0$; if $u_{2,2} > 0$ this immediately forces $u_{2,1} \le 0$, while if $u_{2,2} = 0$ then $v_{2,1} = v_{2,2} = 0$ (impossible since $c, s, k_{ij} > 0$ and $\|v_2\| = 1$). Thus we obtain the four-sign law
+\begin{equation}\label{eq:four-sign}
+v_{2,1} \ge 0, \qquad v_{2,2} \ge 0, \qquad u_{2,1} \le 0, \qquad u_{2,2} \ge 0,
+\end{equation}
+and in particular $\sigma_2 u_{2,1} = c k_{11} v_{2,1} - s k_{12} v_{2,2} \le 0$, i.e.,
+\begin{equation}\label{eq:row1-ineq}
+0 \le c k_{11} v_{2,1} \le s k_{12} v_{2,2}.
+\end{equation}
+
+\emph{Step 2: Finite spectral-projection integral.}
+Define the difference matrix
+\[
+D := R(\theta) \circ \delta, \qquad \delta_{ij} := a_i^t b_j^{1-t} - a_i^{1-t} b_j^t.
+\]
+Differentiating $W(t)$ entrywise yields $W'(t) = (\log \tilde{A}) D - D (\log \tilde{B})$, where $\tilde{A} := \diag(a_1, a_2)$ and $\tilde{B} := \diag(b_1, b_2)$, and by standard first-order perturbation of a simple singular value,
+\[
+f_2'(t) = \langle u_2, \, W'(t) v_2 \rangle = \left\langle u_2, \, \bigl((\log \tilde{A}) D - D (\log \tilde{B})\bigr) v_2 \right\rangle.
+\]
+Choose $0 < \varepsilon < \min(a_2, b_2)$ and $R > \max(a_1, b_1)$. For every $x \in (\varepsilon, R)$, $\log x - \log \varepsilon = \int_\varepsilon^R \mathbf{1}_{(\lambda, \infty)}(x) \, \frac{d\lambda}{\lambda}$. Letting $P_\lambda := \mathbf{1}_{(\lambda, \infty)}(\tilde{A})$ and $Q_\lambda := \mathbf{1}_{(\lambda, \infty)}(\tilde{B})$ be the diagonal spectral projections, the constant $(\log \varepsilon)(I D - D I) = 0$ cancels, giving the exact finite integral
+\begin{equation}\label{eq:spec-int}
+f_2'(t) = \int_\varepsilon^R \Phi(\lambda) \, \frac{d\lambda}{\lambda}, \qquad \Phi(\lambda) := \left\langle u_2, \, (P_\lambda D - D Q_\lambda) v_2 \right\rangle.
+\end{equation}
+
+\emph{Step 3: Pointwise nonnegativity of $\Phi(\lambda)$ in every spectral regime.}
+For each $\lambda \in (\varepsilon, R) \setminus \{a_1, a_2, b_1, b_2\}$, the pair of ranks $(r_A, r_B) := (\operatorname{rank} P_\lambda, \operatorname{rank} Q_\lambda) \in \{0, 1, 2\}^2$ determines $P_\lambda D - D Q_\lambda$. Whenever $r_A = r_B \in \{0, 2\}$, $P_\lambda D - D Q_\lambda = 0$. The remaining seven cases reduce to four by symmetry:
+\begin{itemize}
+\item \textbf{Case $(1, 1)$} ($a_1 > \lambda > a_2$ and $b_1 > \lambda > b_2$): Here $\delta_{12} > 0$ (as $a_1 > b_2$) and $\delta_{21} < 0$ (as $a_2 < b_1$), while $P_\lambda D - D Q_\lambda = \bigl(\begin{smallmatrix} 0 & -s \delta_{12} \\ -s \delta_{21} & 0 \end{smallmatrix}\bigr)$. By~\eqref{eq:four-sign},
+\[
+\Phi(\lambda) = (-u_{2,1}) s \delta_{12} v_{2,2} + u_{2,2} s (-\delta_{21}) v_{2,1} \ge 0.
+\]
+\item \textbf{Case $(1, 0)$} ($a_1 > \lambda > a_2, b_1, b_2$): Here $\delta_{11}, \delta_{12} > 0$ and $P_\lambda D - D Q_\lambda = \bigl(\begin{smallmatrix} c \delta_{11} & -s \delta_{12} \\ 0 & 0 \end{smallmatrix}\bigr)$, so
+\[
+\Phi(\lambda) = (-u_{2,1})\!\left(s \delta_{12} v_{2,2} - c \delta_{11} v_{2,1}\right).
+\]
+Since $a_1 > b_1 \ge b_2 > 0$ and $u = 2t - 1 > 0$, we have $\frac{a_1}{b_2} \ge \frac{a_1}{b_1} > 1$ and therefore
+\[
+\frac{\delta_{12}}{k_{12}} = \tanh\!\left(\frac{u}{2}\log\frac{a_1}{b_2}\right) \ge \tanh\!\left(\frac{u}{2}\log\frac{a_1}{b_1}\right) = \frac{\delta_{11}}{k_{11}} > 0.
+\]
+Combining this with~\eqref{eq:row1-ineq} yields $s \delta_{12} v_{2,2} = \frac{\delta_{12}}{k_{12}}(s k_{12} v_{2,2}) \ge \frac{\delta_{11}}{k_{11}}(c k_{11} v_{2,1}) = c \delta_{11} v_{2,1}$, whence $\Phi(\lambda) \ge 0$ (formalized algebraically as \texttt{Zhan28.thm2\_case10\_sign} in Lean 4).
+\item \textbf{Case $(2, 1)$} ($a_1 \ge a_2 > \lambda$ and $b_1 > \lambda > b_2$): Here $\delta_{12}, \delta_{22} > 0$ and $P_\lambda D - D Q_\lambda = \bigl(\begin{smallmatrix} 0 & -s \delta_{12} \\ 0 & c \delta_{22} \end{smallmatrix}\bigr)$, so by~\eqref{eq:four-sign},
+\[
+\Phi(\lambda) = (-u_{2,1}) s \delta_{12} v_{2,2} + u_{2,2} c \delta_{22} v_{2,2} \ge 0.
+\]
+\item \textbf{Case $(2, 0)$} ($a_1 \ge a_2 > \lambda > b_1 \ge b_2$): Here all $\delta_{ij} > 0$ and $P_\lambda D - D Q_\lambda = D$, so
+\[
+\Phi(\lambda) = (-u_{2,1})(s \delta_{12} v_{2,2} - c \delta_{11} v_{2,1}) + u_{2,2}(s \delta_{21} v_{2,1} + c \delta_{22} v_{2,2}) \ge 0,
+\]
+where the first term is nonnegative by the identical argument of Case $(1, 0)$ and the second is nonnegative by~\eqref{eq:four-sign}.
+\item \textbf{Dual Cases $(0, 1)$, $(1, 2)$, $(0, 2)$:} Let $J := \diag(1, -1)$ and set $\tilde{u}_2 := -J v_2 = (-v_{2,1}, v_{2,2})^T$ and $\tilde{v}_2 := -J u_2 = (-u_{2,1}, u_{2,2})^T$. Then $\tilde{W} := J W^T J = R(\theta) \circ K^T$ (the Hadamard matrix with $a$ and $b$ exchanged) satisfies $\tilde{W} \tilde{v}_2 = -J W^T u_2 = \sigma_2 \tilde{u}_2$, $\tilde{W}^T \tilde{u}_2 = \sigma_2 \tilde{v}_2$, and $(\tilde{u}_2, \tilde{v}_2)$ obeys the exact four-sign law~\eqref{eq:four-sign}: $\tilde{v}_{2,1}, \tilde{v}_{2,2}, \tilde{u}_{2,2} \ge 0$ and $\tilde{u}_{2,1} \le 0$. Likewise $\tilde{D} := J (-D^T) J = R(\theta) \circ (-\delta^T)$ is the difference matrix with $a$ and $b$ exchanged. Since $J$ commutes with diagonal matrices $P_\lambda, Q_\lambda$ and $J^2 = I$,
+\[
+\langle u_2, (P_\lambda D - D Q_\lambda) v_2 \rangle = \langle v_2, (Q_\lambda (-D^T) - (-D^T) P_\lambda) u_2 \rangle = \langle \tilde{u}_2, (Q_\lambda \tilde{D} - \tilde{D} P_\lambda) \tilde{v}_2 \rangle.
+\]
+Hence Cases $(0, 1)$, $(1, 2)$, and $(0, 2)$ reduce identically to Cases $(1, 0)$, $(2, 1)$, and $(2, 0)$, respectively.
+\end{itemize}
+Thus $\Phi(\lambda) \ge 0$ for almost every $\lambda \in (\varepsilon, R)$, and~\eqref{eq:spec-int} gives $f_2'(t) \ge 0$. Symmetry $f_2(1 - t) = f_2(t)$ yields nonincreasingness on $[0, 1/2]$.
+
+\textbf{Part (b) (Witness W1).} Take $Q_{25} := \frac{1}{25}\bigl(\begin{smallmatrix} 24 & -7 \\ 7 & 24 \end{smallmatrix}\bigr) \in O(2, \Q)$, $A = \diag(16, 1)$, and $B = Q_{25}^T \diag(16, 256) Q_{25} \in \Htpp$. Since $a^{1/4} = (2, 1)$ and $b^{1/4} = (2, 4)$, the matrices $W(1/2)$, $W(3/4)$, and $W(1)$ are exact rational matrices with common denominator $25$ (recorded verbatim in Appendix~\ref{app:certificates}). Their squared singular values satisfy the characteristic quadratics $q_t(x) = x^2 - T(t) x + D_0(t)^2 = 0$, where exact integer arithmetic (verified by \lcode{W1\_convexity\_and\_\allowbreak logconvexity\_refutation} in Lean 4 and \lcode{verify\_zero\_float.py}) certifies
+\[
+q_{1/2}(20^2) < 0, \qquad q_{3/4}(26^2) > 0 \text{ with } 2 \cdot 26^2 < T(3/4), \qquad q_1(31^2) < 0.
+\]
+By quadratic root separation (\texttt{quad\_root\_lt\_of\_neg} and \texttt{quad\_root\_gt\_of\_pos}),
+\[
+f_2(1/2) < 20, \qquad f_2(3/4) > 26, \qquad f_2(1) < 31.
+\]
+Hence $2 f_2(3/4) > 52 > 51 > f_2(1/2) + f_2(1)$ (refuting convexity) and $f_2(3/4)^2 > 676 > 620 > f_2(1/2) f_2(1)$ (refuting log-convexity). To 12 decimal places, $f_2(1/2) = 19.341942393845$, $f_2(3/4) = 26.380928919297$, and $f_2(1) = 30.752516511353$.
+
+\textbf{Part (c) (Witness W2).} Take $Q_{61} := \frac{1}{61}\bigl(\begin{smallmatrix} 11 & -60 \\ 60 & 11 \end{smallmatrix}\bigr) \in O(2, \Q)$, $A = \diag(16, 1)$, and $B = Q_{61}^T \diag(8, 32) Q_{61} \in \Htpp$. At $t = 2$ and $t = 3$, both $W(2)$ and $W(3)$ are exact rational matrices; exact integer arithmetic (\texttt{W2\_nonmonotonicity\_outside\_unit\_interval}) certifies
+\[
+q_2(25^2) > 0 \text{ with } 2 \cdot 25^2 < T(2), \qquad q_3(25^2) < 0,
+\]
+whence $f_2(3) < 25 < f_2(2)$. To 12 decimal places, $f_2(2) = 27.521887792906 > 22.879224208877 = f_2(3)$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:smin}: Sharp Phase Transition for \texorpdfstring{$s_n(M(t))$}{s\_n(M(t))}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:smin}]
+\textbf{Part (a).} By continuity applied to $A + \varepsilon I, B + \varepsilon I$ ($\varepsilon \downarrow 0$) and symmetry $t \leftrightarrow 1 - t$, it suffices to prove the inequality for $A, B \in \Hnpp$ and $t \in [3/4, 1]$. Put $u := 2t - 1 \in [1/2, 1]$, so $1 - t = \frac{1 - u}{2} \in [0, 1/4]$.
+
+By simultaneous scaling $(A, B) \mapsto (\lambda A, \lambda B)$ ($\lambda > 0$), we may assume without loss of generality that $s_n(A^{1/2} B^{1/2}) = 1$, i.e., $s_n(2 A^{1/2} B^{1/2}) = 2$. Since $s_n(X) = \|X^{-1}\|_\op^{-1}$ for invertible $X$, the normalization $s_n(A^{1/2} B^{1/2}) = 1$ is equivalent to
+\[
+\|B^{-1/2} A^{-1/2}\|_\op = 1 \iff A^{-1/2} B^{-1} A^{-1/2} \preceq I \iff B^{-1} \preceq A.
+\]
+Using the factorization~\eqref{eq:factorization}, we must prove that
+\[
+\left\|M_{A,B}(t)^{-1}\right\|_\op = \left\|B^{-\frac{1-u}{2}} (A^u + B^u)^{-1} A^{-\frac{1-u}{2}}\right\|_\op \le \frac{1}{2}.
+\]
+Set $C := A^u \succ 0$, $D := B^u \succ 0$, and $\theta := \frac{1 - u}{u}$. Because $u \in [1/2, 1]$, we have both $u \in (0, 1]$ and $\theta \in [0, 1]$. By the L\"owner-Heinz theorem, $x \mapsto x^u$ is operator monotone on $(0, \infty)$ for $u \in (0, 1]$, so $B^{-1} \preceq A$ implies
+\begin{equation}\label{eq:CD-order}
+D^{-1} = (B^{-1})^u \preceq A^u = C.
+\end{equation}
+Moreover, $B^{-(1-u)/2} = D^{-\theta/2}$ and $A^{-(1-u)/2} = C^{-\theta/2}$, so it suffices to prove that for all $C, D \in \Hnpp$ satisfying~\eqref{eq:CD-order} and all $\theta \in [0, 1]$,
+\begin{equation}\label{eq:theta-bound}
+\left\|D^{-\theta/2} (C + D)^{-1} C^{-\theta/2}\right\|_\op \le \frac{1}{2}.
+\end{equation}
+
+\emph{Endpoint $\theta = 0$ ($t = 1$).} By~\eqref{eq:CD-order} and the scalar inequality $x^{-1} + x \ge 2$ for $x > 0$, we have $C + D \succeq D^{-1} + D \succeq 2 I$. Taking inverses yields $0 \prec (C + D)^{-1} \preceq \frac{1}{2} I$, so $\|(C + D)^{-1}\|_\op \le \frac{1}{2}$.
+
+\emph{Endpoint $\theta = 1$ ($t = 3/4$).} We prove $\|D^{-1/2} (C + D)^{-1} C^{-1/2}\|_\op \le \frac{1}{2}$. Squaring the operator norm and inverting positive definite operators, this bound is equivalent to
+\begin{align*}
+C^{-1/2} (C + D)^{-1} D^{-1} (C + D)^{-1} C^{-1/2} \preceq \frac{1}{4} I
+&\iff (C + D)^{-1} D^{-1} (C + D)^{-1} \preceq \frac{1}{4} C \\
+&\iff (C + D) D (C + D) \succeq 4 C^{-1}.
+\end{align*}
+Define $X := D^{1/2} C D^{1/2} \succ 0$ and $Y := D^2 \succ 0$. Conjugating~\eqref{eq:CD-order} by $D^{1/2}$ gives $X \succeq I$, so $P := X - I \succeq 0$ and $X^{-1} \preceq I$. Notice that
+\[
+D^{1/2} (C + D) D (C + D) D^{1/2} = \left(D^{1/2} C D^{1/2} + D^2\right)^2 = (I + P + Y)^2,
+\]
+while $C^{-1} = D^{1/2} X^{-1} D^{1/2}$ gives
+\[
+4 D^{1/2} C^{-1} D^{1/2} = 4 D X^{-1} D \preceq 4 D^2 = 4 Y.
+\]
+By the exact noncommutative ring identity (formalized in Lean 4 as \lcode{Zhan28.noncomm\_\allowbreak loewner\_\allowbreak endpoint\_\allowbreak identity}),
+\begin{equation}\label{eq:noncomm-id}
+(I + P + Y)^2 - 4 Y = (P + Y - I)^2 + 4 P.
+\end{equation}
+Because $P + Y - I \in \Hn$ is Hermitian, $(P + Y - I)^2 \succeq 0$, and $4 P \succeq 0$. Hence $(I + P + Y)^2 \succeq 4 Y \succeq 4 D^{1/2} C^{-1} D^{1/2}$. Conjugating by $D^{-1/2}$ yields $(C + D) D (C + D) \succeq 4 C^{-1}$, proving~\eqref{eq:theta-bound} at $\theta = 1$.
+
+\emph{Interpolation for $\theta \in (0, 1)$.} Fix arbitrary unit vectors $x, y \in \C^n$ and consider the scalar entire function
+\[
+h(z) := \left\langle x, \, D^{-z/2} (C + D)^{-1} C^{-z/2} y \right\rangle, \qquad 0 \le \re z \le 1.
+\]
+On the strip $0 \le \re z \le 1$, $h$ is holomorphic and bounded. Because $D^{-i\eta/2}$ and $C^{-i\eta/2}$ are unitary for every $\eta \in \R$, the two boundary estimates give
+\[
+|h(i\eta)| \le \|(C + D)^{-1}\|_\op \le \frac{1}{2}, \qquad
+|h(1 + i\eta)| \le \|D^{-1/2} (C + D)^{-1} C^{-1/2}\|_\op \le \frac{1}{2}.
+\]
+By Hadamard's three-lines theorem, $|h(\theta)| \le \frac{1}{2}$ for all $\theta \in [0, 1]$. Taking the supremum over unit vectors $x, y \in \C^n$ establishes~\eqref{eq:theta-bound} and completes the proof of Part~(a).
+
+\textbf{Part (b).} Fix $n \ge 3$ and, by symmetry, $t \in (1/2, 3/4)$. Consider the symmetric involutory orthogonal matrix
+\[
+Q_{\mathrm{bot}} := \begin{pmatrix} 1/2 & 1/2 & 1/\sqrt{2} \\ 1/2 & 1/2 & -1/\sqrt{2} \\ 1/\sqrt{2} & -1/\sqrt{2} & 0 \end{pmatrix} \in O(3), \qquad Q_{\mathrm{bot}}^T = Q_{\mathrm{bot}} = Q_{\mathrm{bot}}^{-1}.
+\]
+For any parameter $L \ge 2$, define $A^{(3)}_L := \diag(L, 1, L^{-1})$ and $B^{(3)}_L := Q_{\mathrm{bot}} A^{(3)}_L Q_{\mathrm{bot}} \in \mathbb{H}_3^{++}$. By~\eqref{eq:hadamard}, $M^{(3)}_L(\tau)$ has the same singular values as $W_L(\tau) := Q_{\mathrm{bot}} \circ K_L(\tau)$.
+
+At $\tau = 1/2$, we have $W_L(1/2) = 2 D_L Q_{\mathrm{bot}} D_L$ where $D_L = \diag(L^{1/2}, 1, L^{-1/2})$, so
+\[
+W_L(1/2)^{-1} = \frac{1}{2} D_L^{-1} Q_{\mathrm{bot}} D_L^{-1} = \frac{1}{2}\begin{pmatrix} \frac{1}{2} L^{-1} & \frac{1}{2} L^{-1/2} & \frac{1}{\sqrt{2}} \\ \frac{1}{2} L^{-1/2} & \frac{1}{2} & -\frac{1}{\sqrt{2}} L^{1/2} \\ \frac{1}{\sqrt{2}} & -\frac{1}{\sqrt{2}} L^{1/2} & 0 \end{pmatrix}.
+\]
+Its squared Frobenius norm is $\frac{1}{4}(L + \frac{5}{4} + \frac{1}{2} L^{-1} + \frac{1}{4} L^{-2}) \le \frac{1}{4}(L + 2) \le L$ for all $L \ge 2$, whence $\|W_L(1/2)^{-1}\|_\op \le \|W_L(1/2)^{-1}\|_F \le L^{1/2}$ and therefore
+\begin{equation}\label{eq:qbot-lb}
+s_3(W_L(1/2)) \ge L^{-1/2} \qquad \forall\, L \ge 2.
+\end{equation}
+
+At $\tau = t \in (1/2, 3/4)$, the real symmetric matrix $W_L(t)$ is
+\[
+W_L(t) = \begin{pmatrix} L & c_{12} & c_{13} \\ c_{12} & 1 & c_{23} \\ c_{13} & c_{23} & 0 \end{pmatrix},
+\quad c_{12} = \frac{L^t + L^{1-t}}{2}, \quad c_{13} = \frac{L^{2t-1} + L^{1-2t}}{\sqrt{2}}, \quad c_{23} = -\frac{L^{-t} + L^{t-1}}{\sqrt{2}}.
+\]
+The top-left $2 \times 2$ determinant simplifies identically (\texttt{Zhan28.thm3\_cramer\_det\_identity}) to
+\[
+\Delta_{12} := L - c_{12}^2 = -\frac{1}{4}\!\left(L^t - L^{1-t}\right)^2 = -\frac{L}{4}\!\left(x + x^{-1} - 2\right) = -\frac{L(x - 1)^2}{4 x} < 0, \qquad x := L^{2t-1} > 1.
+\]
+Solving the first two linear equations $(W_L(t) v)_1 = (W_L(t) v)_2 = 0$ with $v_3 = 1$ yields the unique test vector $v = (v_1, v_2, 1)^T \in \R^3$ given by $v_1 = (-c_{13} + c_{12} c_{23})/\Delta_{12}$ and $v_2 = (c_{12} c_{13} - L c_{23})/\Delta_{12}$. Direct algebraic expansion of the third component $(W_L(t) v)_3 = c_{13} v_1 + c_{23} v_2$ gives
+\[
+(W_L(t) v)_3 = \frac{-c_{13}^2 + 2 c_{12} c_{13} c_{23} - L c_{23}^2}{\Delta_{12}} = \frac{4 x \left(x^2 + x^{-2} + \frac{3}{2}(x + x^{-1}) + 3\right)}{L (x - 1)^2}.
+\]
+Let $L \ge 2^{1/(2t-1)}$ (note $2^{1/(2t-1)} > 4$ since $0 < 2t - 1 < 1/2$), so that $x = L^{2t-1} \ge 2$. Then $x - 1 \ge x/2$ and
+\[
+x^2 + x^{-2} + \frac{3}{2}(x + x^{-1}) + 3 \le x^2 + \frac{1}{4} + \frac{3}{4} x^2 + \frac{3}{4} + \frac{3}{4} x^2 \le 3 x^2.
+\]
+Because $\|v\|_2 \ge |v_3| = 1$, Courant-Fischer gives
+\[
+s_3(W_L(t)) \le \frac{\|W_L(t) v\|_2}{\|v\|_2} \le |(W_L(t) v)_3| \le \frac{4 x \cdot 3 x^2}{L (x^2 / 4)} = \frac{48 x}{L} = 48 L^{2t - 2}.
+\]
+Combining this with~\eqref{eq:qbot-lb} gives
+\[
+\frac{s_3(W_L(t))}{s_3(W_L(1/2))} \le 48 L^{2t - 3/2} \xrightarrow{L \to \infty} 0,
+\]
+because $2t - 3/2 < 0$ for all $t \in (1/2, 3/4)$.
+
+To extend to all $n \ge 3$, set $A_L := L^2 I_{n-3} \oplus A^{(3)}_L$ and $B_L := L^2 I_{n-3} \oplus B^{(3)}_L$. For every $\tau \in [0, 1]$ and $L \ge 2$, every entry of $W_L(\tau)$ has magnitude at most $L$, so $\|W_L(\tau)\|_\op \le \|W_L(\tau)\|_F \le 3 L < 2 L^2$ (for $L \ge 2$). Hence the $(n - 3)$ appended singular values equal $2 L^2 > s_1(W_L(\tau))$, leaving $s_n(M_{A_L, B_L}(\tau)) = s_3(W_L(\tau))$ for both $\tau = 1/2$ and $\tau = t$. Letting $L \to \infty$ completes the proof.
+\end{proof}
+
+\begin{remark}[Concrete Rational Witness W4]
+Replacing $Q_{\mathrm{bot}}$ by the Pythagorean rational orthogonal matrix
+\[
+Q_{\mathrm{rat}} := \frac{1}{25}\begin{pmatrix} 16 & 12 & 15 \\ 12 & 9 & -20 \\ 15 & -20 & 0 \end{pmatrix} \in O(3, \Q)
+\]
+and taking $a = b = (256, 1, 1/256)$ ($a^{1/8} = (2, 1, 1/2)$) gives exact rational matrices $W(1/2)$ and $W(5/8)$ with $s_3(M(5/8))^2 < \frac{1}{50} < s_3(M(1/2))^2$ (certified in Lean 4 as \lcode{W4\_j3\_inner\_\allowbreak regime\_refutation}), giving $s_3(M(5/8))/s_3(M(1/2)) = 0.797633714948$.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:intermediate}: Intermediate Singular-Value Collapse}\label{sec:intermediate}
+
+\begin{proof}[Proof of Theorem~\ref{thm:intermediate}]
+Fix $n \ge 3$, $2 \le j \le n - 1$, and $t \in (0, 1) \setminus \{1/2\}$. Define
+\[
+\alpha = \alpha(t) := \frac{2\sqrt{2}}{2^t + 2^{1-t}}.
+\]
+Since $t \ne 1/2$, strict AM-GM gives $2^t + 2^{1-t} > 2\sqrt{2}$, so $\alpha \in (0, 1)$. Consider the explicit $3 \times 3$ matrix
+\[
+Q(\alpha) := \frac{1}{1 + \alpha}\begin{pmatrix} 1 & \alpha & \sqrt{2\alpha} \\ \alpha & 1 & -\sqrt{2\alpha} \\ -\sqrt{2\alpha} & \sqrt{2\alpha} & 1 - \alpha \end{pmatrix}.
+\]
+Direct inspection shows $Q(\alpha)^T Q(\alpha) = I_3$: each row has squared norm $(1 + \alpha^2 + 2\alpha)/(1 + \alpha)^2 = 1$ or $(4\alpha + (1-\alpha)^2)/(1 + \alpha)^2 = 1$, and all pairwise row inner products vanish identically. Thus $Q(\alpha) \in O(3)$.
+
+For $\varepsilon \ge 0$, set $A^{(3)}_\varepsilon := \diag(2, 1, \varepsilon)$ and $B^{(3)}_\varepsilon := Q(\alpha)^T \diag(2, 1, \varepsilon) Q(\alpha)$, which lie in $\mathbb{H}_3^{++}$ for every $\varepsilon > 0$. By~\eqref{eq:hadamard}, $M^{(3)}_\varepsilon(\tau)$ has the same singular values as $W_\varepsilon(\tau) := Q(\alpha) \circ K_\varepsilon(\tau)$. At the rank-2 boundary $\varepsilon = 0$, the third row and column of $W_0(\tau)$ vanish identically for all $\tau \in (0, 1)$, and the top-left $2 \times 2$ subblock is
+\[
+\widetilde{W}_0(\tau) = \frac{1}{1 + \alpha} \begin{pmatrix} 4 & \alpha (2^\tau + 2^{1-\tau}) \\ \alpha (2^\tau + 2^{1-\tau}) & 2 \end{pmatrix}.
+\]
+Evaluate its determinant at $\tau = 1/2$ and at $\tau = t$:
+\begin{align*}
+\det \widetilde{W}_0(1/2) &= \frac{8 (1 - \alpha^2)}{(1 + \alpha)^2} = \frac{8(1 - \alpha)}{1 + \alpha} > 0,\\
+\det \widetilde{W}_0(t) &= \frac{8 - \alpha^2 (2^t + 2^{1-t})^2}{(1 + \alpha)^2} = \frac{8 - 8}{(1 + \alpha)^2} = 0.
+\end{align*}
+Consequently, $s_1(M^{(3)}_0(t)) > 0$, $s_2(M^{(3)}_0(t)) = 0$, and $s_1(M^{(3)}_0(1/2)) \ge s_2(M^{(3)}_0(1/2)) > 0$. By continuity of singular values in $\varepsilon \ge 0$ (since $0^\tau = 0$ and $0^{1-\tau} = 0$ for $\tau \in (0, 1)$),
+\[
+\lim_{\varepsilon \downarrow 0} \frac{s_2(M^{(3)}_\varepsilon(t))}{s_2(M^{(3)}_\varepsilon(1/2))} = \frac{0}{s_2(M^{(3)}_0(1/2))} = 0,
+\]
+and likewise $\lim_{\varepsilon \downarrow 0} \frac{s_1(M^{(3)}_\varepsilon(t)) s_2(M^{(3)}_\varepsilon(t))}{s_1(M^{(3)}_\varepsilon(1/2)) s_2(M^{(3)}_\varepsilon(1/2))} = 0$ (used in Theorem~\ref{thm:det}(b)).
+
+Finally, for arbitrary $n \ge 3$ and $2 \le j \le n - 1$, pick $C > \sup_{\varepsilon \in (0,1]} (s_1(M^{(3)}_\varepsilon(t)) + s_1(M^{(3)}_\varepsilon(1/2)))$ and $\delta_\varepsilon \in (0, \varepsilon)$ with $2 \delta_\varepsilon < \min(s_3(M^{(3)}_\varepsilon(1/2)), s_3(M^{(3)}_\varepsilon(t)))$, and set
+\[
+A_\varepsilon := C I_{j-2} \oplus A^{(3)}_\varepsilon \oplus \delta_\varepsilon I_{n-j-1}, \qquad
+B_\varepsilon := C I_{j-2} \oplus B^{(3)}_\varepsilon \oplus \delta_\varepsilon I_{n-j-1} \in \Hnpp.
+\]
+Then $s_j(M_{A_\varepsilon, B_\varepsilon}(\tau)) = s_2(M^{(3)}_\varepsilon(\tau))$ for $\tau \in \{1/2, t\}$, so the ratio converges to $0$ as $\varepsilon \downarrow 0$.
+\end{proof}
+
+\begin{remark}[Concrete Rational Witness W3]
+Setting $\alpha = 1/2$ yields the pure rational orthogonal matrix $Q(1/2) = \frac{1}{3}\bigl(\begin{smallmatrix} 2 & 1 & 2 \\ 1 & 2 & -2 \\ -2 & 2 & 1 \end{smallmatrix}\bigr) \in O(3, \Q)$. With $a = b = (81, 1, 1/256)$ ($a^{1/4} = (3, 1, 1/4)$), exact cubic root separation (\lcode{W3\_j2\_and\_\allowbreak compound2\_refutation} in Lean 4) simultaneously certifies
+\[
+s_2(M(3/4))^2 < \frac{4}{5} < 1 < s_2(M(1/2))^2 \quad \text{and} \quad (s_1 s_2)(M(3/4))^2 < (s_1 s_2)(M(1/2))^2,
+\]
+with numerical ratios
+\[
+\frac{s_2(M(3/4))}{s_2(M(1/2))} = 0.763333824080, \qquad
+\frac{(s_1 s_2)(M(3/4))}{(s_1 s_2)(M(1/2))} = 0.768780514096.
+\]
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:curvature}: Midpoint-Curvature Identity and Sign Rigidity}
+
+\begin{proof}[Proof of Theorem~\ref{thm:curvature}]
+Write $t = 1/2 + \varepsilon$. Expanding $A^{1/2 \pm \varepsilon} = A^{1/2} e^{\pm \varepsilon X}$ and $B^{1/2 \mp \varepsilon} = e^{\mp \varepsilon Y} B^{1/2}$ in powers of $\varepsilon$ yields
+\begin{align*}
+A^{1/2 + \varepsilon} B^{1/2 - \varepsilon} &= M_0 + \varepsilon (X M_0 - M_0 Y) + \frac{\varepsilon^2}{2}\!\left(X^2 M_0 - 2 X M_0 Y + M_0 Y^2\right) + O(\varepsilon^3),\\
+A^{1/2 - \varepsilon} B^{1/2 + \varepsilon} &= M_0 - \varepsilon (X M_0 - M_0 Y) + \frac{\varepsilon^2}{2}\!\left(X^2 M_0 - 2 X M_0 Y + M_0 Y^2\right) + O(\varepsilon^3).
+\end{align*}
+Adding the two expansions cancels the $O(\varepsilon)$ term identically:
+\[
+M(1/2 + \varepsilon) = 2 M_0 + \varepsilon^2 N + O(\varepsilon^4), \qquad N := X^2 M_0 - 2 X M_0 Y + M_0 Y^2.
+\]
+Hence the Hermitian Gram matrix $G(\varepsilon) := M(1/2 + \varepsilon)^* M(1/2 + \varepsilon)$ is a real-analytic function of $\eta := \varepsilon^2$ given by
+\[
+G(\varepsilon) = 4 M_0^* M_0 + 2 \eta \!\left(M_0^* N + N^* M_0\right) + O(\eta^2).
+\]
+Since $\sigma_j^2 > 0$ is a simple eigenvalue of $4 M_0^* M_0$ with unit eigenvector $v_j$, standard analytic eigenvalue perturbation (the Hellmann-Feynman formula in $\eta$) shows that $\lambda_j(\eta) := f_j(1/2 + \varepsilon)^2$ is real-analytic near $\eta = 0$ with
+\[
+\lambda_j(\eta) = \sigma_j^2 + 4 \eta \re\langle M_0 v_j, \, N v_j \rangle + O(\eta^2) = \sigma_j^2 + 2 \eta \sigma_j \re\langle u_j, \, N v_j \rangle + O(\eta^2),
+\]
+where we used $M_0 v_j = (\sigma_j / 2) u_j$. Taking the positive square root yields
+\[
+f_j(1/2 + \varepsilon) = \sigma_j + \varepsilon^2 \re\langle u_j, \, N v_j \rangle + O(\varepsilon^4),
+\]
+so $f_j'(1/2) = 0$ and $f_j''(1/2) = 2 \re\langle u_j, \, N v_j \rangle$. Since $X$ and $Y$ are Hermitian, $M_0 v_j = (\sigma_j/2) u_j$, and $M_0^* u_j = (\sigma_j/2) v_j$, we compute
+\begin{align*}
+2 \re\langle u_j, \, N v_j \rangle
+&= 2 \re\langle X u_j, \, X M_0 v_j \rangle + 2 \re\langle M_0^* u_j, \, Y^2 v_j \rangle - 4 \re\langle X u_j, \, M_0 Y v_j \rangle \\
+&= \sigma_j \|X u_j\|_2^2 + \sigma_j \|Y v_j\|_2^2 - 4 \re\langle X u_j, \, M_0 Y v_j \rangle,
+\end{align*}
+which proves~\eqref{eq:curv-master}.
+
+\textbf{Part (a).} For $j = 1$, $\|M_0\|_\op = \sigma_1 / 2$, so Cauchy-Schwarz gives $4 |\langle X u_1, M_0 Y v_1 \rangle| \le 2 \sigma_1 \|X u_1\|_2 \|Y v_1\|_2$, whence $f_1''(1/2) \ge \sigma_1(\|X u_1\|_2 - \|Y v_1\|_2)^2 \ge 0$.
+
+\textbf{Part (b).} Let $n = 2$ and $j = 2$ with simple singular value $\sigma_2 < \sigma_1$. Write $\tilde{\sigma}_k := \sigma_k / 2$ ($k = 1, 2$), so $M_0 = \tilde{\sigma}_1 u_1 v_1^* + \tilde{\sigma}_2 u_2 v_2^*$. Expand $X u_2 = c_1 u_1 + c_2 u_2$ and $Y v_2 = d_1 v_1 + d_2 v_2$ in the orthonormal bases $\{u_1, u_2\}$ and $\{v_1, v_2\}$, where $c_k = \langle u_k, X u_2 \rangle$ and $d_k = \langle v_k, Y v_2 \rangle$. Substituting into~\eqref{eq:curv-master} yields
+\begin{equation}\label{eq:curv-2x2}
+f_2''(1/2) = 2 \tilde{\sigma}_2 |c_2 - d_2|^2 + 2 \tilde{\sigma}_2 \!\left(|c_1|^2 + |d_1|^2\right) - 4 \tilde{\sigma}_1 \re(\bar{c}_1 d_1).
+\end{equation}
+If $A$ or $B$ is a scalar multiple of $I_2$, then $X$ or $Y$ is scalar, so $c_1 = 0$ or $d_1 = 0$, giving $\bar{c}_1 d_1 = 0$ and $f_2''(1/2) \ge 0$. Otherwise, $A$ has distinct eigenvalues $a_1 > a_2 > 0$ and $B$ has distinct eigenvalues $b_1 > b_2 > 0$. By two-point Lagrange interpolation on the spectrum of a $2 \times 2$ Hermitian matrix, there exist real constants $\tilde{\alpha}_0, \beta_0$ and strictly positive slopes
+\[
+\tilde{\alpha}_1 := \frac{\log(a_1 / a_2)}{a_2^{-1} - a_1^{-1}} > 0, \qquad \beta_1 := \frac{\log(b_1 / b_2)}{b_1 - b_2} > 0
+\]
+such that $X = \log A = \tilde{\alpha}_0 I_2 - \tilde{\alpha}_1 A^{-1}$ and $Y = \log B = \beta_0 I_2 + \beta_1 B$. Since $u_1 \perp u_2$ and $v_1 \perp v_2$, the identity terms drop out:
+\[
+c_1 = -\tilde{\alpha}_1 \langle u_1, A^{-1} u_2 \rangle, \qquad d_1 = \beta_1 \langle v_1, B v_2 \rangle.
+\]
+Using $v_k = \tilde{\sigma}_k M_0^{-1} u_k = \tilde{\sigma}_k B^{-1/2} A^{-1/2} u_k$ ($k = 1, 2$), we compute
+\[
+d_1 = \beta_1 \tilde{\sigma}_1 \tilde{\sigma}_2 \left\langle B^{-1/2} A^{-1/2} u_1, \, B B^{-1/2} A^{-1/2} u_2 \right\rangle = \beta_1 \tilde{\sigma}_1 \tilde{\sigma}_2 \langle u_1, A^{-1} u_2 \rangle.
+\]
+Multiplying $\bar{c}_1$ and $d_1$ gives the exact two-dimensional sign-rigidity identity
+\[
+\bar{c}_1 d_1 = -\tilde{\alpha}_1 \beta_1 \tilde{\sigma}_1 \tilde{\sigma}_2 \left|\langle u_1, A^{-1} u_2 \rangle\right|^2 \le 0.
+\]
+Substituting $\re(\bar{c}_1 d_1) \le 0$ into~\eqref{eq:curv-2x2} proves $f_2''(1/2) \ge 0$ (formalized algebraically as \lcode{Zhan28.\allowbreak thm5\_n2\_\allowbreak sign\_\allowbreak rigidity\_\allowbreak nonneg}).
+
+\textbf{Part (c) (Witnesses W5a and W5b).} For any $Q \in O(3, \Q)$ and $L = m^2$ ($m \in \Z_{\ge 2}$), put $a = b = (L, 1, L^{-1})$, $A^{(3)} = \diag(a)$, and $B^{(3)} = Q^T \diag(a) Q$. Then $M_0 = \diag(m, 1, m^{-1}) Q \diag(m, 1, m^{-1})$ is an exact rational matrix and $X = Y = (\log L) J_0$ with $J_0 = \diag(1, 0, -1)$, so~\eqref{eq:curv-master} factors as
+\[
+f_j''(1/2) = (\log L)^2 \cdot K_j, \qquad K_j := 2 \tilde{\sigma}_j \!\left(\|J_0 u_j\|_2^2 + \|J_0 v_j\|_2^2\right) - 4 \langle J_0 u_j, M_0 J_0 v_j \rangle.
+\]
+Exact rational Davis-Kahan enclosure (\texttt{verify\_zero\_float.py}, cross-checked to 100 digits by central finite differences in \texttt{hp\_check.py}) certifies:
+\begin{itemize}
+\item \textbf{Witness W5a ($n = 3, j = 2$):} $Q = Q(1/2)$, $L = 25$ ($m = 5$) yields a simple singular value $\sigma_2 > 0$, $K_2 = -0.087187805349 < 0$, and $f_2''(1/2) = -0.903366938667 < 0$.
+\item \textbf{Witness W5b ($n = 3, j = 3$):} $Q = Q_{\mathrm{rat}}$, $L = 64$ ($m = 8$) yields a simple singular value $\sigma_3 > 0$, $K_3 = -0.044327749115 < 0$, and $f_3''(1/2) = -0.766706423855 < 0$.
+\end{itemize}
+For general $n \ge 3$: if $2 \le j \le n - 1$, form $C I_{j-2} \oplus A^{(3)}_{\mathrm{W5a}} \oplus \delta I_{n-j-1}$ and $C I_{j-2} \oplus B^{(3)}_{\mathrm{W5a}} \oplus \delta I_{n-j-1}$ with $2 C > \sigma_1(A^{(3)}_{\mathrm{W5a}}, B^{(3)}_{\mathrm{W5a}})$ and $0 < 2\delta < \sigma_3(A^{(3)}_{\mathrm{W5a}}, B^{(3)}_{\mathrm{W5a}})$; if $j = n$, form $C I_{n-3} \oplus A^{(3)}_{\mathrm{W5b}}$ and $C I_{n-3} \oplus B^{(3)}_{\mathrm{W5b}}$ with $2 C > \sigma_1(A^{(3)}_{\mathrm{W5b}}, B^{(3)}_{\mathrm{W5b}})$. In every case, the $j$-th singular value at $t = 1/2$ remains simple and inherits the strictly negative second derivative $f_j''(1/2) < 0$.
+\end{proof}
+
+\section{Formal Verification and Reproducibility Scope}
+
+All computational claims and algebraic skeletons are organized into a five-layer verification package in the public MIT repository:
+\begin{center}
+\url{https://github.com/lluiseriksson/heinz-singular-values-classification}
+\end{center}
+\begin{enumerate}
+\item \textbf{Exact rational certification:} The script \lcode{verify/verify\_zero\_float.py} uses pure Python \lcode{fractions.Fraction} arithmetic with AST audit \lcode{(0, 0, 0)} (zero floating-point literals, zero floating-point or scientific library imports, and zero \lcode{float} or \lcode{complex} calls). It certifies W1, W2, W3, W4, W5a, and W5b, and writes \lcode{verify/constants.json}.
+\item \textbf{High-precision cross-check (\lcode{verify/hp\_check.py}):} Independent 100-digit \lcode{mpmath} verification of all six witnesses, central finite-difference curvature checks, the $Q_{\mathrm{bot}}$ bound $48 L^{2t - 3/2}$, the $Q(\alpha)$ rank-2 limit, and Audenaert's 2007 rank-2 example~\eqref{eq:audenaert-pair}.
+\item \textbf{Adversarial test suite (\lcode{tests/test\_zhan28.py}):} Regression and negative-control suite run under \lcode{pytest -W error}, testing Theorems~\ref{thm:det} through~\ref{thm:curvature} across real and complex Hermitian matrices and direct-sum lifts $n = 4, 5, 6$.
+\item \textbf{Lean 4.36.0 formalization (\lcode{lean/Zhan28.lean} and \lcode{lean/AuditAxioms.lean}):} Built with \lcode{-DwarningAsError=true}, zero \lcode{Mathlib} dependencies (\lcode{Init}-only), zero \lcode{sorry}, \lcode{admit}, or \lcode{native\_decide}, and audited standard axioms $\subseteq \{\lcode{propext}, \lcode{Quot.sound}\}$.
+\end{enumerate}
+
+Table~\ref{tab:lean-scope} records the exact correspondence between paper theorems and Lean 4 declarations. Analytical components relying on complex analysis (Hadamard three-lines theorem), operator monotonicity (L\"owner-Heinz theorem), Weyl-Horn majorization, and analytic eigenvalue perturbation are proved in full detail in Sections~3 through~6 of this paper and are not formalized in the \lcode{Init}-only Lean module.
+
+\begin{table}[ht]
+\centering
+\caption{Honest scope mapping between paper results and Lean 4.36.0 declarations in \texttt{lean/Zhan28.lean} (standard axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$).}
+\label{tab:lean-scope}
+\resizebox{\textwidth}{!}{%
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Paper Result & Lean 4 Declaration(s) & Formalized Scope \\
+\midrule
+Thm.~\ref{thm:2x2}(a) & \texttt{thm2\_case10\_sign} & Ordered-ring sign inequality for Case $(1,0)$ \\
+Thm.~\ref{thm:2x2}(b) & \texttt{W1\_Q25\_orth}, \texttt{W1\_matrices\_exact}, & Exact W1 quadratic root bounds ($f_2(\tfrac12)<20$, \\
+ & \texttt{W1\_convexity\_and\_logconvexity\_refutation} & $f_2(\tfrac34)>26$, $f_2(1)<31$) + \texttt{quad\_root\_*} \\
+Thm.~\ref{thm:2x2}(c) & \texttt{W2\_Q61\_orth}, & Exact W2 root separation at $\tau = 25$ \\
+ & \texttt{W2\_nonmonotonicity\_outside\_unit\_interval} & ($f_2(3) < 25 < f_2(2)$) \\
+Thm.~\ref{thm:smin}(a) & \texttt{noncomm\_loewner\_endpoint\_identity} & Exact noncommutative ring identity~\eqref{eq:noncomm-id} \\
+Thm.~\ref{thm:smin}(b) & \texttt{thm3\_cramer\_det\_identity}, \texttt{W4\_Qrat\_orth}, & Cramer identity + exact W4 Sylvester PD \\
+ & \texttt{W4\_j3\_inner\_regime\_refutation}, \texttt{cubic\_*} & and cubic separation ($s_3(\tfrac58)^2 < \tfrac{1}{50} < s_3(\tfrac12)^2$) \\
+Thms.~\ref{thm:det}(b), \ref{thm:intermediate} & \texttt{W3\_Qhalf\_orth}, & Exact W3 Sylvester PD, cubic separation \\
+ & \texttt{W3\_j2\_and\_compound2\_refutation} & ($s_2(\tfrac34)^2 < \tfrac{4}{5} < 1 < s_2(\tfrac12)^2$) and $s_1 s_2$ gap \\
+Thm.~\ref{thm:curvature}(a),(b) & \texttt{thm5\_j1\_curvature\_nonneg}, & Curvature nonnegativity algebraic skeletons \\
+ & \texttt{thm5\_n2\_sign\_rigidity\_nonneg} & for $j = 1$ and $n = 2$ sign rigidity \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\appendix
+
+\section{Exact Rational Certificate Parameters and Constants}\label{app:certificates}
+
+For complete self-contained reproducibility, we record every matrix parameter and certified constant verbatim (matched digit-for-digit to \texttt{verify/constants.json}). In each witness below, $A = \diag(a)$ and $B = Q^T \diag(b) Q$, so $U^* M_{A,B}(t) V = W(t) = Q \circ K(t)$.
+
+\paragraph{Witness W1 (Theorem~\ref{thm:2x2}(b): $n = 2$ non-convexity and non-log-convexity).}
+\[
+Q_{25} = \frac{1}{25}\begin{pmatrix} 24 & -7 \\ 7 & 24 \end{pmatrix}, \qquad a = (16, 1), \qquad b = (16, 256).
+\]
+The exact rational matrices $25 W(t)$ are
+\[
+25 W(1/2) = \begin{pmatrix} 768 & -896 \\ 56 & 768 \end{pmatrix}, \quad
+25 W(3/4) = \begin{pmatrix} 768 & -1120 \\ 70 & 1632 \end{pmatrix}, \quad
+25 W(1) = \begin{pmatrix} 768 & -1904 \\ 119 & 6168 \end{pmatrix},
+\]
+with exact squared Frobenius norms and determinants
+\begin{align*}
+T(1/2) &= \frac{79424}{25}, & D_0(1/2) &= 1024, & f_2(1/2) &= 19.341942393845,\\
+T(3/4) &= \frac{4512548}{625}, & D_0(3/4) &= \frac{1331776}{625}, & f_2(3/4) &= 26.380928919297,\\
+T(1) &= \frac{1690937}{25}, & D_0(1) &= \frac{198544}{25}, & f_2(1) &= 30.752516511353.
+\end{align*}
+Convexity excess: $f_2(3/4) - \frac{1}{2}(f_2(1/2) + f_2(1)) = 1.333699466698 > 0$.
+
+\paragraph{Witness W2 (Theorem~\ref{thm:2x2}(c): $n = 2$ non-monotonicity for $t > 1$).}
+\[
+Q_{61} = \frac{1}{61}\begin{pmatrix} 11 & -60 \\ 60 & 11 \end{pmatrix}, \qquad a = (16, 1), \qquad b = (8, 32).
+\]
+Exact certified values at $t = 2, 3$:
+\[
+f_2(2) = 27.521887792906, \qquad f_2(3) = 22.879224208877, \qquad \frac{f_2(3)}{f_2(2)} = 0.831310133267 < 1.
+\]
+
+\paragraph{Witness W3 (Theorems~\ref{thm:det}(b) and~\ref{thm:intermediate}: $n = 3$, $j = 2$ and $2$-compound failure at $t = 3/4$).}
+\[
+Q(1/2) = \frac{1}{3}\begin{pmatrix} 2 & 1 & 2 \\ 1 & 2 & -2 \\ -2 & 2 & 1 \end{pmatrix}, \qquad a = b = \left(81,\, 1,\, \frac{1}{256}\right).
+\]
+The exact integer-scaled matrices $384 W(t)$ are
+\[
+384 W(1/2) = \begin{pmatrix} 41472 & 2304 & 288 \\ 2304 & 512 & -32 \\ -288 & 32 & 1 \end{pmatrix}, \qquad
+384 W(3/4) = \begin{pmatrix} 41472 & 3840 & 1740 \\ 3840 & 512 & -68 \\ -1740 & 68 & 1 \end{pmatrix}.
+\]
+Certified singular values and 2-compound products:
+\begin{align*}
+s_2(M(1/2)) &= 1.012259749198, & s_2(M(3/4)) &= 0.772692105317, \\
+(s_1 s_2)(M(1/2)) &= 109.669790298546, & (s_1 s_2)(M(3/4)) &= 84.311997766538,
+\end{align*}
+with ratios $s_2(M(3/4))/s_2(M(1/2)) = 0.763333824080$ and $(s_1 s_2)(M(3/4))/(s_1 s_2)(M(1/2)) = 0.768780514096$.
+
+\paragraph{Witness W4 (Theorem~\ref{thm:smin}(b): $n = 3$, $j = 3$ inner-regime failure at $t = 5/8$).}
+\[
+Q_{\mathrm{rat}} = \frac{1}{25}\begin{pmatrix} 16 & 12 & 15 \\ 12 & 9 & -20 \\ 15 & -20 & 0 \end{pmatrix}, \qquad a = b = \left(256,\, 1,\, \frac{1}{256}\right).
+\]
+The exact integer-scaled matrices $6400 W(t)$ are
+\begin{align*}
+6400 W(1/2) &= \begin{pmatrix} 2097152 & 98304 & 7680 \\ 98304 & 4608 & -640 \\ 7680 & -640 & 0 \end{pmatrix}, \\
+6400 W(5/8) &= \begin{pmatrix} 2097152 & 122880 & 16320 \\ 122880 & 4608 & -800 \\ 16320 & -800 & 0 \end{pmatrix}.
+\end{align*}
+Certified smallest singular values:
+\begin{align*}
+s_3(M(1/2)) &= 0.153922125893, & s_3(M(5/8)) &= 0.122773477089,
+\end{align*}
+with ratio $s_3(M(5/8))/s_3(M(1/2)) = 0.797633714948$.
+
+\paragraph{Witnesses W5a and W5b (Theorem~\ref{thm:curvature}(c): strict local maxima at $t = 1/2$).}
+\begin{itemize}
+\item \textbf{W5a ($j = 2$):} $Q = Q(1/2)$, $a = b = (25, 1, 1/25)$ yields $K_2 = -0.087187805349$ and $f_2''(1/2) = -0.903366938667$.
+\item \textbf{W5b ($j = 3$):} $Q = Q_{\mathrm{rat}}$, $a = b = (64, 1, 1/64)$ yields $K_3 = -0.044327749115$ and $f_3''(1/2) = -0.766706423855$.
+\end{itemize}
+
+\begin{thebibliography}{9}
+
+\bibitem{Audenaert2007}
+K.~M.~R. Audenaert,
+\emph{A singular value inequality for Heinz means},
+Linear Algebra Appl.\ \textbf{422} (2007), 279-283; arXiv:math/0609130 (2006).
+
+\bibitem{BhatiaDavis1995}
+R.~Bhatia and C.~Davis,
+\emph{More matrix forms of the arithmetic-geometric mean inequality},
+SIAM J.\ Matrix Anal.\ Appl.\ \textbf{14} (1993), 132-136;
+see also R.~Bhatia and C.~Davis, \emph{A Cauchy-Schwarz inequality for operators with applications},
+Linear Algebra Appl.\ \textbf{223/224} (1995), 119-129.
+
+\bibitem{BhatiaKittaneh1990}
+R.~Bhatia and F.~Kittaneh,
+\emph{On the singular values of a product of operators},
+SIAM J.\ Matrix Anal.\ Appl.\ \textbf{11} (1990), 272-277.
+
+\bibitem{Heinz1951}
+E.~Heinz,
+\emph{Beitr\"age zur St\"orungstheorie der Spektralzerlegung},
+Math.\ Ann.\ \textbf{123} (1951), 415-438.
+
+\bibitem{Horn1954}
+A.~Horn,
+\emph{On the eigenvalues of a matrix with prescribed singular values},
+Proc.\ Amer.\ Math.\ Soc.\ \textbf{5} (1954), 4-7.
+
+\bibitem{Tao2006}
+Y.~Tao,
+\emph{More results on singular value inequalities of matrices},
+Linear Algebra Appl.\ \textbf{416} (2006), 724-729.
+
+\bibitem{Weyl1949}
+H.~Weyl,
+\emph{Inequalities between the two kinds of eigenvalues of a linear transformation},
+Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{35} (1949), 408-411.
+
+\bibitem{Zhan2000}
+X.~Zhan,
+\emph{Some research problems on the Hadamard product and singular values of matrices},
+Linear Multilinear Algebra \textbf{47} (2000), 191-194.
+
+\bibitem{Zhan2002}
+X.~Zhan,
+\emph{Matrix Inequalities},
+Lecture Notes in Mathematics, vol.~1790, Springer, Berlin, 2002.
+
+\bibitem{Zhan2008}
+X.~Zhan,
+\emph{Open problems in matrix theory},
+in \emph{Proceedings of the Fourth International Congress of Chinese Mathematicians (ICCM 2007)},
+Higher Education Press and International Press, 2008 (Problem 28);
+see also X.~Zhan, \emph{Matrix Theory}, Graduate Studies in Mathematics, vol.~147, AMS, Providence, RI, 2013.
+
+\end{thebibliography}
+
+\end{document}
