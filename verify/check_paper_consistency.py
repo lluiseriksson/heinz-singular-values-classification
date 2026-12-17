@@ -1,6 +1,5 @@
 import json
 import pathlib
-import re
 import subprocess
 import sys
 
@@ -13,9 +12,9 @@ def main():
     tex = TEX_PATH.read_text(encoding='utf-8')
     consts = json.loads(CONSTS_PATH.read_text(encoding='utf-8'))
 
-    # 1. Check author spelling (zero accent on Lluis)
+    # 1. Check canonical author spelling (zero accent on Lluis)
     assert 'Lluis Eriksson' in tex, 'Missing canonical author Lluis Eriksson'
-    for bad in ['Lluís', "Llu\\'i", 'Llu\\\'i', 'í']:
+    for bad in ['Lluís', "Llu\\'i", 'í']:
         assert bad not in tex, f'Forbidden accented string found in main.tex: {bad}'
 
     # 2. Check zero dashes (--, em-dash, en-dash) in main.tex
@@ -44,6 +43,7 @@ def main():
         consts['W3']['s1s2_half'],
         consts['W3']['s1s2_34'],
         consts['W3']['s1s2_ratio'],
+        consts['W3']['pi2_pp_half'],
         consts['W4']['s3_half'],
         consts['W4']['s3_58'],
         consts['W4']['s3_ratio'],
@@ -51,6 +51,9 @@ def main():
         consts['W5a']['f2_pp_half'],
         consts['W5b']['K_alg'],
         consts['W5b']['f3_pp_half'],
+        consts['W6']['g_minus'],
+        consts['W6']['g_plus'],
+        consts['W6']['prod'],
     ]
     for val in must_match:
         assert val in tex, f'Constant {val} from constants.json missing from paper/main.tex'

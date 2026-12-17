@@ -132,12 +132,12 @@ def test_all_dimension_direct_sum_lifting():
     Q_half = np.array([[2, 1, 2], [1, 2, -2], [-2, 2, 1]], dtype=float) / 3.0
     a3 = np.array([81.0, 1.0, 1.0 / 256.0])
     A3 = np.diag(a3)
-    B3 = Q_half.T @ np.diag(a3) @ Q_half
+    B3 = Q_half @ np.diag(a3) @ Q_half.T
 
     Q_rat = np.array([[16, 12, 15], [12, 9, -20], [15, -20, 0]], dtype=float) / 25.0
     a4 = np.array([256.0, 1.0, 1.0 / 256.0])
     A4 = np.diag(a4)
-    B4 = Q_rat.T @ np.diag(a4) @ Q_rat
+    B4 = Q_rat @ np.diag(a4) @ Q_rat.T
 
     for n in [4, 5, 6]:
         # Intermediate 2 <= j <= n - 1: embed (A3, B3) with (j-2) large copies and (n-j-1) tiny copies
